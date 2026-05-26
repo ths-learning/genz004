@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>日本長輩團：極致導遊修煉 (10關完整版)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+HK:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --jp-red: #d63031;
+            --info-blue: #0984e3;
+            --success-green: #27ae60;
+            --warning-orange: #e67e22;
+            --bg: #f5f6fa;
+        }
+
+        * { box-sizing: border-box; font-family: 'Noto Sans HK', sans-serif; }
+        body { margin: 0; background: #2d3436; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+
+        #app-container {
+            width: 100%; max-width: 500px; height: 95vh;
+            background: var(--bg); border-radius: 20px;
+            display: flex; flex-direction: column; overflow: hidden;
+            border: 4px solid #000; position: relative;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+        }
+
+        .status-bar {
+            padding: 15px; background: #fff; border-bottom: 2px solid #ddd;
+            display: grid; grid-template-columns: 1fr 1fr; gap: 15px;
+        }
+
+        .stat-item { font-size: 0.8rem; font-weight: 900; }
+        .bar-bg { width: 100%; height: 8px; background: #eee; border-radius: 4px; margin-top: 5px; border: 1px solid #000; overflow: hidden; }
+        .bar-fill { height: 100%; width: 100%; transition: 0.5s cubic-bezier(0.18, 0.89, 0.32, 1.28); }
+
+        .content { flex-grow: 1; padding: 20px; overflow-y: auto; display: flex; flex-direction: column; }
+        .tag { display: inline-block; padding: 3px 12px; background: #000; color: #fff; border-radius: 20px; font-size: 0.75rem; margin-bottom: 10px; align-self: flex-start; }
+        .question { font-size: 1.15rem; font-weight: 800; margin-bottom: 20px; line-height: 1.5; color: #2d3436; text-align: left; }
+
+        .options-grid { display: grid; gap: 10px; }
+        .opt-btn {
+            background: #fff; border: 2px solid #000; padding: 12px 15px;
+            border-radius: 12px; font-size: 0.95rem; font-weight: 600; cursor: pointer;
+            text-align: left; transition: 0.2s; box-shadow: 3px 3px 0 #000;
+        }
+        .opt-btn:hover { background: #f1f2f6; border-color: var(--jp-red); }
+        .opt-btn:active { transform: translate(2px, 2px); box-shadow: 0 0 0 #000; }
+
+        /* Modal Overlay */
+        .modal {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: #fff; display: none; flex-direction: column;
+            padding: 25px; z-index: 100; overflow-y: auto;
+        }
+        .modal.active { display: flex; }
+        
+        .box { padding: 15px; border-radius: 10px; margin-bottom: 15px; font-size: 0.9rem; line-height: 1.5; }
+        .exp-box { background: #f0f7ff; border-left: 5px solid var(--info-blue); }
+        .sol-box { background: #f0fff4; border-left: 5px solid var(--success-green); }
+
+        .action-btn {
+            background: var(--jp-red); color: #fff; border: none; padding: 15px;
+            border-radius: 50px; font-size: 1.1rem; font-weight: bold; cursor: pointer;
+            margin-top: auto; box-shadow: 0 4px 15px rgba(214, 48, 49, 0.3);
+        }
+
+        .final-screen { text-align: center; justify-content: center; height: 100%; }
+    </style>
+</head>
+<body>
+
+<div id="app-container">
+    <div id="screen-start" class="content final-screen">
+        <h1 style="font-size: 2.2rem; color: var(--jp-red); margin-bottom: 5px;">👹 日本長輩團</h1>
+        <h2 style="margin-top:0;">極致導遊修煉</h2>
+        <p style="color: #636e72;">這不只是遊戲，是跨代旅遊生存指南。<br>挑戰 10 個地獄場景，了解長輩內心世界。</p>
+        <button class="action-btn" style="width: 80%" onclick="game.start()">接受任務</button>
+    </div>
+
+    <div id="screen-game" style="display:none; height:100%;">
+        <div class="status-bar">
+            <div class="stat-item">👴 長輩滿意度<div class="bar-bg"><div id="hp-fill" class="bar-fill" style="background:var(--success-green)"></div></div></div>
+            <div class="stat-item">🧠 你的 EQ 餘額<div class="bar-bg"><div id="eq-fill" class="bar-fill" style="background:var(--info-blue)"></div></div></div>
+        </div>
+        <div class="content">
+            <div id="loc-tag" class="tag"></div>
+            <div id="question" class="question"></div>
+            <div id="options" class="options-grid"></div>
+        </div>
+    </div>
+
+    <div id="feedback-modal" class="modal">
+        <h2 id="modal-res" style="margin-top:0;"></h2>
+        <p id="modal-feedback-text" style="font-weight: bold; font-size: 1.1rem;"></p>
+        
+        <div class="box exp-box">
+            <strong>💡 銀髮心理學：</strong><br>
+            <span id="modal-exp"></span>
+        </div>
+        
+        <div class="box sol-box">
+            <strong>🛠️ Z 世代實戰錦囊：</strong><br>
+            <span id="modal-sol"></span>
+        </div>
+        
+        <button class="action-btn" onclick="game.next()">下一個挑戰</button>
+    </div>
+</div>
+
+<script>
+const scenarios = [
+    {
+        loc: "挑戰 1：行李與開端",
+        q: "在成田機場取行李後，長輩看著你要搭京成電鐵，碎碎念：「又要自己拎行李？人哋跟團有旅遊巴接架嘛...」",
+        options: [
+            { t: "「跟團好貴架，依家自由行慳返啲錢用嚟食飯仲好。」", hp: -10, eq: -5, f: "長輩這刻在乎的是「腰酸骨痛」，不是錢。" },
+            { t: "「係我唔好，我嚟拎。我哋去搭 Skyliner，座位好闊好舒服。」", hp: 20, eq: 10, f: "主動承擔體力勞動並強調「舒適度」能瞬間安撫情緒。" },
+            { t: "「你可以揀唔嚟架，係你自己話想跟埋嚟。」", hp: -40, eq: -30, f: "毀滅性台詞！這會讓長輩接下來幾天都充滿怨氣。" },
+            { t: "「唔好咁多嘢講啦，快啲行，班車就開。」", hp: -20, eq: -10, f: "長輩最怕「趕」，這會增加他們的焦慮感。" }
+        ],
+        exp: "銀髮族對「體力消耗」有本能的恐懼，且習慣了傳統旅遊模式的服務。他們不是在嫌棄你，是在表達對陌生環境的不安。",
+        sol: "**提前解決重力問題**。日本有很多行李寄送服務（Takkyubin），將行李由機場寄到酒店，讓長輩空手走，能減少 80% 的開場衝突。"
+    },
+    {
+        loc: "挑戰 2：生理焦慮",
+        q: "在新幹線快車上，你發現陳生每十分鐘就看一次廁所方向，但又不去，問他卻說：「無嘢，我唔急。」",
+        options: [
+            { t: "「唔急就唔好成日望啦，阻住我打機。」", hp: -15, eq: -20, f: "長輩會因為怕麻煩你而硬忍，最後導致身體不適。" },
+            { t: "「我想去廁所呀，不如陳生你陪我一齊去？順便行吓。」", hp: 30, eq: 20, f: "神應對！給長輩一個「不丟臉」的台詞一起去，化解尷尬。" },
+            { t: "「日本火車廁所好乾淨，你去試吓啦。」", hp: 10, eq: 5, f: "雖然是鼓勵，但沒能解決長輩「怕麻煩」的心理障礙。" },
+            { t: "無視他，繼續睡覺。", hp: -10, eq: 0, f: "缺乏敏感度，長輩會感到被忽視。" }
+        ],
+        exp: "長輩常有頻尿問題，但在公共場所會怕尷尬或怕打擾後輩。他們說「唔急」往往是客氣話。",
+        sol: "**主動邀約法**。每到大站或每隔1.5小時，主動說「我要去廁所」，並順便帶他們去，這比問「你要唔要去」有效得多。"
+    },
+    {
+        loc: "挑戰 3：飲食衝突",
+        q: "在京都排隊一小時才買到網紅抹茶軟雪糕，長輩接過後卻皺眉：「咁凍食咗會胃痛，你食埋佢啦。」",
+        options: [
+            { t: "「我排咗好耐架，唔好嘥，食兩啖啦。」", hp: -20, eq: -10, f: "強迫進食是衝突導火線，長輩最怕生冷嘢。" },
+            { t: "「係我疏忽，唔記得咗。我食，我再幫你買杯暖綠茶。」", hp: 20, eq: 15, f: "承認疏忽並提供「熱」的替代方案，能贏得尊重。" },
+            { t: "「醫生話抹茶抗氧化健康呀，食啦。」", hp: -10, eq: 0, f: "试图用道理說服，但長輩更相信中醫的「生冷傷身」。" },
+            { t: "直接丟掉，黑面不說話。", hp: -35, eq: -30, f: "這不是解決問題，是情緒宣洩，會毀掉一整天的氣氛。" }
+        ],
+        exp: "銀髮族的腸胃敏感度與年輕人完全不同，且受「熱飲養生」觀念影響極深。網紅食物的「視覺效果」對他們來說毫無吸引力。",
+        sol: "**先問再買策略**。購買前問「想試一啖定要一個？」，並隨身攜帶保溫瓶，確保隨時有熱水提供。"
+    },
+    {
+        loc: "挑戰 4：步速與距離",
+        q: "去清水寺要爬斜坡，你走得很快，回頭發現長輩在很遠的後方，且開始面露不悅...",
+        options: [
+            { t: "「行快兩步啦，上面風景好靚呀！」", hp: -15, eq: -10, f: "長輩的腿是不會因為「風景靚」而有力氣的。" },
+            { t: "「呢度路唔平，我哋喺呢間茶屋坐吓先，唔上去住。」", hp: 25, eq: 15, f: "主動察覺疲累並提供休息點，是導遊的高光時刻。" },
+            { t: "「你自己慢慢行，我上去影完相返嚟接你。」", hp: -25, eq: 5, f: "他們會覺得自己是「累贅」，感到被拋棄。" },
+            { t: "不停睇錶，催促說：「再唔行就關門。」", hp: -30, eq: -20, f: "時間壓力是長輩旅遊中最大的焦慮來源。" }
+        ],
+        exp: "銀髮族肌肉流失，爬坡對膝蓋是巨大負荷。他們「面露不悅」通常是因為體力透支而產生的挫敗感。",
+        sol: "**分段休息法**。每行 15 分鐘必須強制安排 5 分鐘坐位。如果坡太長，直接叫的士送到最頂，再由上而下走。"
+    },
+    {
+        loc: "挑戰 5：購物與伴手禮",
+        q: "長輩在藥妝店拿出一張糊掉的照片，要求你找一款「十年前買過很好用」的眼藥水，店員說已停產。",
+        options: [
+            { t: "「停產就無啦，求其買支差唔多嘅算啦。」", hp: -15, eq: -10, f: "長輩買的是「信任」，隨便替代會讓他們覺得不保險。" },
+            { t: "「我幫你上網查吓新版係點，再詳細讀功用俾你聽。」", hp: 20, eq: 20, f: "展現你的資訊能力來建立他們的信心。" },
+            { t: "「依家啲新嘢仲好用啦，你都唔識嘢嘅。」", hp: -30, eq: -25, f: "這是在否定長輩的過去，是非常傷人的行為。" },
+            { t: "帶他們去另一間店再問一次（即使你知道也沒有）。", hp: 10, eq: 5, f: "雖然浪費時間，但「死心」需要一個尋找的過程。" }
+        ],
+        exp: "長輩對特定品牌有極高的忠誠度，且因看不懂日文，會產生嚴重的訊息焦慮。",
+        sol: "**翻譯App工具化**。用 Google Lens 翻譯功能讓他們親眼看到中文解釋。同時理解：買藥妝是他們回港「社交」的重要籌碼。"
+    },
+    {
+        loc: "挑戰 6：導航出錯",
+        q: "你因為看錯 Google Map 帶錯路，多行了 15 分鐘冤枉路，長輩開始黑面碎碎念。",
+        options: [
+            { t: "「Google Map 錯呀，唔關我事，日本啲路好難搵。」", hp: -15, eq: -10, f: "推卸責任只會降低你的威信。" },
+            { t: "「對唔住呀，我睇錯咗。我哋即刻截架的士去，我請！」", hp: 30, eq: 20, f: "及時認錯並提供「物理補償」（搭車），怨氣消散最快。" },
+            { t: "堅持繼續行，一直話「就快到、轉個彎就係」。", hp: -30, eq: 5, f: "長輩最憎「就快到」這句大話。" },
+            { t: "「既然咁多不滿，下次你自己帶路。」", hp: -50, eq: -40, f: "這是直接宣布旅程結束，極具傷害性。" }
+        ],
+        exp: "帶錯路對年輕人是探險，對長輩是「體力浪費」。他們的黑面是對導遊「能力」的質疑與不安。",
+        sol: "**認錯+截車**。一旦發現出錯超過 5 分鐘路程，不要猶豫，立刻截的士。用幾百日圓換取接下來幾小時的和諧非常划算。"
+    },
+    {
+        loc: "挑戰 7：餐廳選擇",
+        q: "你安排了人氣網紅壽司店（無圖、全日語、站立式食），長輩入店後站著不動...",
+        options: [
+            { t: "「快啲搵位企啦，呢間好難排架。」", hp: -25, eq: -10, f: "「企」食壽司對長輩來說不是潮，是折磨。" },
+            { t: "「哎呀，呢度無得坐係我安排得唔好，我哋換一間有位坐嘅。」", hp: 25, eq: 15, f: "舒適感永遠排在味道之前。" },
+            { t: "「後生仔都係咁食架啦，入鄉隨俗啦。」", hp: -15, eq: -5, f: "長輩的膝蓋不允許他們入鄉隨俗。" },
+            { t: "自己開始食，叫他們也快點點餐。", hp: -40, eq: -30, f: "這讓長輩感到被冷落，完全沒有旅遊樂趣。" }
+        ],
+        exp: "長輩對食物的要求是「熱、有位坐、不排隊」。網紅名店的排隊與立食往往是他們的惡夢。",
+        sol: "**預約制+沙發位**。選擇可以網上預約、且有軟墊沙發位的餐廳。日本很多連鎖百貨頂層的餐廳都是長輩的首選。"
+    },
+    {
+        loc: "挑戰 8：拍照要求",
+        q: "在金閣寺前，長輩要求你在同一個位置幫他拍 50 張不同角度的照片，且一直嫌你影得醜。",
+        options: [
+            { t: "「哎呀影嚟影去咪一樣，返屋企睇啦。」", hp: -20, eq: -20, f: "拍照是他們回港後在朋友圈「炫耀」的唯一素材。" },
+            { t: "「好呀，我哋試吓橫影、直影，再換個光線。」", hp: 30, eq: 20, f: "展現耐性。對他們來說，相片比現場看風景更重要。" },
+            { t: "叫他找路人幫他影，你在旁邊等。", hp: -10, eq: 5, f: "路人影得更差，最後還是會怪在你頭上。" },
+            { t: "求其影兩張就話影完，收埋部機。", hp: -25, eq: -10, f: "這會讓長輩覺得你不重視這次旅行。" }
+        ],
+        exp: "長輩拍照不只是為了紀錄，是為了「社交貨幣」。他們嫌醜是因為他們對「美的標準」與 Z 世代不同（他們喜歡大頭、清晰、色彩鮮艷）。",
+        sol: "**構圖指導法**。教他們用人像模式，或乾脆拍幾段短視頻。記得幫他們影「打卡位」，這是導遊的靈魂工作。"
+    },
+    {
+        loc: "挑戰 9：早起與作息",
+        q: "早上 7 點，你還想睡覺，長輩已經穿好衣服敲你房門問：「幾點出發呀？我哋去食早餐啦。」",
+        options: [
+            { t: "「咁早去邊呀？百貨公司 10 點先開架。」", hp: -10, eq: -10, f: "長輩的生理時鐘不理會百貨公司的開門時間。" },
+            { t: "「你哋先落去食酒店早餐，我 8:30 準時去大堂接你哋。」", hp: 20, eq: 15, f: "分流處理。讓長輩有事做，你也能補眠。" },
+            { t: "發脾氣繼續睡，不開門。", hp: -40, eq: -30, f: "長輩會感到被排斥，覺得你不情願帶他們出來。" },
+            { t: "勉強起床，全程黑面。", hp: -20, eq: -20, f: "你的壞心情會傳染給全隊，導致一整天冷戰。" }
+        ],
+        exp: "長輩早起是生理規律，且他們對旅遊有「不浪費時間」的使命感。待在房內對他們來說是痛苦的。",
+        sol: "**行程緩衝法**。利用長輩早起的習慣，安排他們去附近的公園散步或吃酒店早餐。導遊只需要在核心行程開始前出現即可。"
+    },
+    {
+        loc: "挑戰 10：終極社交",
+        q: "行程最後一天，長輩突然想起要幫「三嬸」買一種特定包裝的餅乾，想衝去另一站買，但那裡不順路。",
+        options: [
+            { t: "「唔好買啦，好重呀，香港買美心算啦。」", hp: -25, eq: -15, f: "否定了他們的社交需求，長輩會帶著遺憾回港。" },
+            { t: "「三嬸對你咁好，一定要買。我坐的士去買，你哋喺機場咖啡廳等我。」", hp: 40, eq: 25, f: "終極英雄行為！這會讓你被誇獎一整年。" },
+            { t: "「順路見到先買，見唔到就算。」", hp: -10, eq: 10, f: "雖然理性，但長輩會一直掛念，不能放鬆。" },
+            { t: "叫他自己上網訂，返香港收貨。", hp: -20, eq: -10, f: "長輩不信任網購，他們要的是「親手帶回」的感覺。" }
+        ],
+        exp: "銀髮族的旅遊價值很大程度來自「手信」。這是他們回港後向親友展示自己「被後輩照顧」與「懂得生活」的象徵。",
+        sol: "**預留手信補給日**。在行程倒數第二天安排大商場或機場免稅店掃貨。永遠不要低估一份手信對長輩心靈的安慰作用。"
+    }
+];
+
+const game = {
+    idx: 0, hp: 80, eq: 80,
+
+    start() {
+        document.getElementById('screen-start').style.display = 'none';
+        document.getElementById('screen-game').style.display = 'block';
+        this.render();
+    },
+
+    render() {
+        const s = scenarios[this.idx];
+        document.getElementById('loc-tag').innerText = s.loc;
+        document.getElementById('question').innerText = s.q;
+        const optDiv = document.getElementById('options');
+        optDiv.innerHTML = '';
+        
+        s.options.forEach((o, i) => {
+            const btn = document.createElement('button');
+            btn.className = 'opt-btn';
+            btn.innerText = o.t;
+            btn.onclick = () => this.select(i);
+            optDiv.appendChild(btn);
+        });
+        this.updateBars();
+    },
+
+    select(i) {
+        const s = scenarios[this.idx];
+        const o = s.options[i];
+        
+        this.hp += o.hp;
+        this.eq += o.eq;
+        
+        this.hp = Math.min(100, Math.max(0, this.hp));
+        this.eq = Math.min(100, Math.max(0, this.eq));
+
+        document.getElementById('modal-res').innerText = o.hp >= 20 ? "🌟 完美化解" : (o.hp < 0 ? "⚠️ 危機發生" : "🆗 勉強過關");
+        document.getElementById('modal-feedback-text').innerText = o.f;
+        document.getElementById('modal-exp').innerText = s.exp;
+        document.getElementById('modal-sol').innerText = s.sol;
+        
+        document.getElementById('feedback-modal').classList.add('active');
+        this.updateBars();
+    },
+
+    updateBars() {
+        document.getElementById('hp-fill').style.width = this.hp + '%';
+        document.getElementById('eq-fill').style.width = this.eq + '%';
+    },
+
+    next() {
+        document.getElementById('feedback-modal').classList.remove('active');
+        this.idx++;
+        if (this.idx < scenarios.length && this.hp > 0 && this.eq > 0) {
+            this.render();
+        } else {
+            this.end();
+        }
+    },
+
+    end() {
+        document.getElementById('screen-game').style.display = 'none';
+        const start = document.getElementById('screen-start');
+        start.style.display = 'flex';
+        
+        let title, msg;
+        if (this.hp >= 80 && this.eq >= 80) {
+            title = "🏆 跨代旅遊守護神";
+            msg = "太強了！你完美平衡了體力與情緒。長輩回港後向所有親戚誇獎你，你現在是家族中的大紅人！";
+        } else if (this.hp > 40) {
+            title = "👌 勉強合格的領隊";
+            msg = "旅程順利完成，雖然長輩中間有幾次碎碎念，但起碼大家還保持聯絡。下次記得多預留休息時間！";
+        } else {
+            title = "💀 關係決裂者";
+            msg = "旅程在第三天就演變成冷戰。長輩表示下次情願跟旅行團，也不想再跟你出發。回去好好反省吧。";
+        }
+        
+        start.innerHTML = `<h1 style="color:var(--jp-red)">${title}</h1><p>${msg}</p><button class="action-btn" onclick="location.reload()">再試一次</button>`;
+    }
+};
+</script>
+</body>
+</html>
